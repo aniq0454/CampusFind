@@ -1,0 +1,6 @@
+<resources>
+    <style name="LaunchTheme" parent="AppTheme">
+        <item name="android:windowSplashScreenBackground">#30205F</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/brand_foreground</item>
+    </style>
+</resources>

@@ -1,0 +1,59 @@
+plugins { id 'com.android.application'
+    //id 'com.google.gms.google-services'
+}
+
+def settingsFile = rootProject.file('local.properties')
+def local = new Properties()
+if (settingsFile.exists()) settingsFile.withInputStream { local.load(it) }
+def setting = { key, fallback -> providers.gradleProperty(key).orElse(local.getProperty(key, fallback)).get().trim() }
+def quoted = { value -> groovy.json.JsonOutput.toJson(value) }
+def demoHost = providers.gradleProperty('demoHost').orElse(setting('CAMPUSFIND_DEMO_HOST', '10.0.2.2')).get().trim()
+if (!(demoHost ==~ /[A-Za-z0-9.-]+/)) throw new GradleException('CAMPUSFIND_DEMO_HOST must be an IPv4 address or hostname without a port.')
+
+android {
+    namespace 'my.edu.uitm.campusfind'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'my.edu.uitm.campusfind'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    buildFeatures { buildConfig true }
+    flavorDimensions 'backend'
+    productFlavors {
+        production {
+            dimension 'backend'
+            buildConfigField 'boolean', 'DEMO', 'false'
+            buildConfigField 'String', 'FIREBASE_KEY', quoted(setting('CAMPUSFIND_FIREBASE_API_KEY', ''))
+            buildConfigField 'String', 'DATABASE_URL', quoted(setting('CAMPUSFIND_FIREBASE_DB_URL', ''))
+            buildConfigField 'String', 'DEMO_HOST', quoted('')
+        }
+        demo {
+            dimension 'backend'
+            applicationIdSuffix '.demo'
+            versionNameSuffix '-demo'
+            buildConfigField 'boolean', 'DEMO', 'true'
+            buildConfigField 'String', 'FIREBASE_KEY', quoted('demo-campusfind')
+            buildConfigField 'String', 'DATABASE_URL', quoted("http://${demoHost}:9000")
+            buildConfigField 'String', 'DEMO_HOST', quoted(demoHost)
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation('com.journeyapps:zxing-android-embedded:4.1.0') { exclude group: 'androidx.legacy', module: 'legacy-support-v4' }
+    implementation 'com.google.zxing:core:3.4.1'
+    implementation('androidx.core:core:1.18.0') { exclude group: 'androidx.profileinstaller', module: 'profileinstaller' }
+    implementation 'androidx.annotation:annotation:1.9.1'
+    implementation 'androidx.concurrent:concurrent-futures:1.1.0'
+    implementation 'androidx.collection:collection:1.1.0'
+    implementation 'com.google.firebase:firebase-ai:18.3.0'
+    implementation 'com.google.firebase:firebase-database:23.0.1'
+    testImplementation 'junit:junit:4.13.2'
+}
